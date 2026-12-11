@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://*.firebasedatabase.app; connect-src 'self' https://*.firebasedatabase.app wss://*.firebasedatabase.app https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; img-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="robots" content="noindex">
+<meta name="description" content="Il tavolo digitale di Bucchianico in Tabula (versione beta): ognuno riceve la sua carta sul telefono, il narratore guida la partita.">
+<meta name="theme-color" content="#701010">
+<title>Bucchianico in Tabula beta · Gioca</title>
+<link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+/* VOICE occasion: a party game at the table, festive but quiet enough to play by night
+   IDEA the Bucchianico in Tabula deck dealt across a parchment table
+   PICTURE the player's own card, large in the middle of the phone, face down until held
+   COLOUR parchment ground, bordeaux bands, festival yellow, brown ink
+   TYPE Cinzel Decorative and Cinzel for titles + Crimson Text for text, served with the page
+   LAYOUT one phone column up to 560px: title band, then the room, the card or the narrator's sheet, controls under it
+   SAFE  everything is served from this site; the only other hosts are Firebase's, in the CSP below */
+@font-face{font-family:'Cinzel';font-weight:700;font-display:swap;src:url('cinzel-700.woff2') format('woff2')}
+@font-face{font-family:'Cinzel Decorative';font-weight:900;font-display:swap;src:url('cinzel-decorative-900.woff2') format('woff2')}
+@font-face{font-family:'Crimson Text';font-weight:400;font-display:swap;src:url('crimson-text-400.woff2') format('woff2')}
+@font-face{font-family:'Crimson Text';font-weight:400;font-style:italic;font-display:swap;src:url('crimson-text-400-italic.woff2') format('woff2')}
+@font-face{font-family:'Crimson Text';font-weight:600;font-display:swap;src:url('crimson-text-600.woff2') format('woff2')}
+@font-face{font-family:'Crimson Text';font-weight:700;font-display:swap;src:url('crimson-text-700.woff2') format('woff2')}
+:root{color-scheme:light;--bg:#efe3c5;--panel:#f8f0dc;--ink:#2b1d12;--soft:#5e4632;--bord:#701010;--yel:#feda5a;--gold:#b39c62;--line:#d4c193;--dead:#8b7d6b}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.5 'Crimson Text',Georgia,serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.top{background:var(--bord);color:var(--yel);text-align:center;padding:14px 16px 12px;border-bottom:3px solid var(--gold)}
+.top h1{margin:0;font:900 clamp(26px,8vw,34px)/1 'Cinzel Decorative',Cinzel,serif}
+.top h1 span{display:block;font:700 15px/1.3 Cinzel,serif;letter-spacing:.06em;margin-top:2px}
+.top p{margin:4px 0 0;font:700 13px/1.2 Cinzel,serif;letter-spacing:.04em;color:#f3dfa0}
+main{max-width:560px;margin:0 auto;padding:18px max(16px,env(safe-area-inset-left,0px)) 40px}
+h2{font:700 22px/1.15 Cinzel,serif;color:var(--bord);margin:0 0 10px}
+h3{font:700 16px/1.2 Cinzel,serif;color:var(--bord);margin:16px 0 6px}
+p{margin:0 0 10px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 14px 12px;margin:0 0 14px}
+.muted{color:var(--soft)}
+.small{font-size:15px}
+label.f{display:block;font:700 14px/1.2 Cinzel,serif;color:var(--bord);margin:0 0 6px}
+input[type=text],select{width:100%;font:17px 'Crimson Text',serif;color:var(--ink);background:#fffaf0;border:1.5px solid var(--gold);border-radius:8px;padding:10px 12px;min-height:46px}
+input[type=text]:focus,select:focus,button:focus-visible{outline:3px solid var(--bord);outline-offset:2px}
+button{font:700 15px/1 Cinzel,serif;border-radius:10px;min-height:46px;padding:0 16px;cursor:pointer;border:1.5px solid var(--bord);background:transparent;color:var(--bord)}
+button.main{background:var(--bord);color:var(--yel);border-color:#4d0a0a;width:100%;font-size:17px;min-height:52px}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.link{border:0;min-height:40px;padding:0 4px;text-decoration:underline;font:600 15px 'Crimson Text',serif;color:var(--soft)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.join{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:0}
+.chip{display:inline-flex;align-items:center;gap:5px;background:#fffaf0;border:1px solid var(--line);border-radius:999px;padding:5px 4px 5px 10px;font-weight:600}
+.chip .tag{font:700 11px/1 Cinzel,serif;color:var(--bord);background:#f3dfa0;border-radius:999px;padding:4px 7px}
+.chip button{min-height:28px;height:28px;width:26px;padding:0;border:0;font-size:18px;color:var(--soft)}
+.count{font:900 40px/1 'Cinzel Decorative',serif;color:var(--bord)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 4px}
+.seg button[aria-pressed=true]{background:var(--bord);color:var(--yel)}
+.grp{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}
+.grp h4{margin:0 0 6px;font:700 13px/1.2 Cinzel,serif;color:var(--soft);letter-spacing:.03em}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opt{min-height:38px;padding:0 12px;font:600 16px 'Crimson Text',serif;border-color:var(--gold);color:var(--ink);background:#fffaf0}
+.opt[aria-pressed=true]{background:var(--bord);border-color:var(--bord);color:#fff6d8}
+.stepper{display:inline-flex;align-items:center;gap:8px;background:#fffaf0;border:1.5px solid var(--gold);border-radius:10px;padding:2px 4px 2px 12px;font-weight:600}
+.stepper button{min-height:34px;height:34px;width:34px;padding:0;border:0;font-size:22px}
+.stepper b{min-width:1.4em;text-align:center;font:700 18px Cinzel,serif;color:var(--bord)}
+.msg{border-radius:8px;padding:8px 10px;margin:10px 0 0;font-size:16px}
+.msg.err{background:#f6d6cf;color:#6b1208}
+.msg.info{background:#efe6c9;color:var(--soft)}
+.summary{columns:2;column-gap:18px;margin:6px 0 0;padding-left:18px}
+.summary li{break-inside:avoid}
+.cd{text-align:center;padding:30px 0}
+.cd .n{font:900 clamp(120px,40vw,190px)/1 'Cinzel Decorative',serif;color:var(--bord)}
+.hold{display:block;margin:0 auto;padding:0;border:0;background:none;width:min(78vw,300px);min-height:0;border-radius:14px;touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.hold img{display:block;width:100%;height:auto;border-radius:14px;box-shadow:0 6px 18px rgba(40,20,10,.35);pointer-events:none}
+.hold .face{display:none}
+.hold.on .face{display:block}.hold.on .back{display:none}
+.hint{text-align:center;font-style:italic;color:var(--soft);margin:10px 0 4px}
+.detail{display:none;text-align:center;margin-top:8px}
+.detail.on{display:block}
+.detail b{font:700 20px Cinzel,serif;color:var(--bord)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pair .hold{width:100%}
+.pair .cap{text-align:center;font:700 13px Cinzel,serif;color:var(--bord);margin-top:6px}
+ul.rules{margin:6px 0 0;padding-left:20px}
+details summary{cursor:pointer;font:700 15px Cinzel,serif;color:var(--bord);min-height:40px;display:flex;align-items:center}
+.who{width:100%;border-collapse:collapse;font-size:16px}
+.who td{border-top:1px solid var(--line);padding:8px 4px;vertical-align:middle}
+.who img{width:34px;height:auto;border-radius:4px;display:block}
+.who .dead{color:var(--dead);text-decoration:line-through}
+.who button{min-height:38px;padding:0 10px;font-size:13px;white-space:nowrap}
+.gtag{display:inline-block;font:700 11px/1.2 Cinzel,serif;background:#2b1d12;color:#f3dfa0;border-radius:6px;padding:4px 6px;margin-bottom:4px}
+.secret .rname,.secret .who img,.secret .calls .names{filter:blur(6px)}
+.scroll{overflow-x:auto}
+.calls{list-style:none;padding:0;margin:0}
+.calls li{border-top:1px solid var(--line);padding:7px 0}
+.calls .act{color:var(--soft)}
+.calls .names{display:block;font-weight:600}
+.calls .none{color:var(--dead);font-style:italic;font-weight:400}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:4px 0 8px}
+.tabs button{font-size:12px;padding:0 4px;min-height:40px}
+.tabs button[aria-pressed=true]{background:var(--bord);color:var(--yel)}
+.foot{font-size:15px;font-style:italic;color:var(--soft);margin-top:8px}
+.note{font-size:14px;color:var(--soft);text-align:center;margin-top:18px}
+.top{position:relative}
+.rbopen{position:absolute;right:max(8px,env(safe-area-inset-right,0px));top:10px;min-height:44px;height:auto;width:52px;padding:4px 0 2px;border:1px solid rgba(254,218,90,.55);color:var(--yel);background:rgba(0,0,0,.12);border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:2px;font:700 10px/1 Cinzel,serif}
+.rbopen svg{width:20px;height:20px}
+.bandsbox{margin:10px 0 4px}
+.bt{border-collapse:collapse;width:100%;min-width:300px;font-variant-numeric:tabular-nums;margin:6px 0 8px}
+.bt th,.bt td{border:1px solid var(--line);padding:7px 4px;text-align:center}
+.bt thead th{background:var(--bord);color:var(--yel);font:700 11px/1.15 Cinzel,serif;border-color:#4d0a0a}
+.bt tbody th{font:700 14px Cinzel,serif;color:var(--bord);white-space:nowrap}
+.bt td{font:700 16px Cinzel,serif}
+.bt td.m{font:600 italic 15px 'Crimson Text',serif}
+.bt tr.here{background:#f3dfa0}
+.bt tr.here th:first-child{box-shadow:inset 4px 0 0 var(--bord)}
+dialog.rb{padding:0;border:0;margin:0 auto;width:min(100%,720px);max-width:100%;height:100%;max-height:100%;background:var(--bg);color:var(--ink);overflow-y:auto;overscroll-behavior:contain}
+dialog.rb::backdrop{background:rgba(20,10,5,.55)}
+.rbbar{position:sticky;top:0;z-index:2;background:var(--bord);color:var(--yel);display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px 8px 16px;border-bottom:3px solid var(--gold)}
+.rbbar b{font:700 18px Cinzel,serif}
+.rbbar button{color:var(--yel);border-color:rgba(254,218,90,.6);min-height:44px}
+.rbnav{display:flex;gap:6px;overflow-x:auto;padding:10px 12px;border-bottom:1px solid var(--line)}
+.rbnav button{flex:none;min-height:40px;font-size:12px;padding:0 12px;background:var(--panel);border-color:var(--gold)}
+.rbbody{padding:0 16px 48px}
+.rbbody section{padding:20px 0 4px}
+.rbbody h2{display:flex;align-items:center;justify-content:center;gap:10px;text-align:center;font:700 clamp(22px,6.4vw,28px)/1.15 Cinzel,serif;margin:0 0 12px}
+.rbbody h2::before,.rbbody h2::after{content:"";flex:1 1 0;min-width:12px;max-width:56px;height:2px;background:var(--gold)}
+.rbbody h3{font-size:18px;margin:18px 0 6px}
+.rbbody strong{color:var(--bord)}
+.r-dia,.r-num,.r-fac-list{list-style:none;padding:0;margin:0 0 14px}
+.r-dia li{position:relative;padding-left:22px;margin:0 0 8px}
+.r-dia li::before{content:"";position:absolute;left:4px;top:.62em;width:7px;height:7px;background:var(--bord);transform:rotate(45deg)}
+.r-num{counter-reset:n}
+.r-num li{counter-increment:n;position:relative;padding-left:40px;margin:0 0 10px}
+.r-num li::before{content:counter(n);position:absolute;left:0;top:.05em;width:28px;height:28px;border-radius:50%;background:var(--bord);color:var(--yel);font:700 14px/28px Cinzel,serif;text-align:center;box-shadow:0 0 0 2px var(--gold)}
+.r-fac-list li{display:flex;gap:12px;align-items:flex-start;margin:0 0 12px}
+.r-badge{flex:none;width:40px;height:40px}
+.r-box{border:1.5px solid var(--bord);outline:1px solid var(--gold);outline-offset:3px;border-radius:8px;background:var(--panel);padding:12px 14px 2px;margin:16px 4px}
+.r-box-t{font:700 16px/1.2 Cinzel,serif;color:var(--bord);text-align:center;margin:0 0 8px}
+.r-item{display:flex;gap:12px;align-items:center;margin:0 0 12px}
+.r-item p{margin:0}
+.r-thumb{display:block;width:88px;height:auto;border-radius:6px;box-shadow:0 2px 6px rgba(40,20,10,.35)}
+.r-thumb.r-sm{width:62px;flex:none}
+.r-pair{display:flex;gap:12px;justify-content:center;margin:4px 0 14px}
+.r-roles{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.r-role{display:grid;grid-template-columns:80px minmax(0,1fr);gap:12px;align-items:start;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px}
+.r-role .r-thumb{width:80px}
+.r-role h3{margin:2px 0 4px}
+.r-role p{margin:0 0 6px}
+.r-count{font:400 16px 'Crimson Text',serif;color:var(--soft)}
+.r-fac{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--soft)}
+.r-mini{width:20px;height:20px}
+.r-scroll{overflow-x:auto}
+.r-bands{border-collapse:collapse;width:100%;min-width:300px;margin:8px 0 14px;font-variant-numeric:tabular-nums}
+.r-bands th,.r-bands td{border:1px solid var(--line);padding:8px 5px;text-align:center}
+.r-bands thead th{background:var(--bord);color:var(--yel);font:700 12px/1.2 Cinzel,serif;border-color:#4d0a0a}
+.r-bands tbody th{font:700 15px Cinzel,serif;color:var(--bord);white-space:nowrap}
+.r-bands td{font:700 17px Cinzel,serif}
+.r-bands td.r-merged{font:600 italic 16px 'Crimson Text',serif}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.center{justify-content:center;text-align:center}
+.codebox{text-align:center}
+.code{font:700 44px/1.1 Cinzel,serif;letter-spacing:.16em;color:var(--bord);margin:2px 0 4px}
+.codeinline{font:700 20px Cinzel,serif;letter-spacing:.12em;color:var(--bord)}
+.qr{width:min(64vw,240px);margin:6px auto 10px;background:#fff;border-radius:10px;padding:4px;box-shadow:0 2px 8px rgba(40,20,10,.2)}
+.qr svg{display:block;width:100%;height:auto}
+input.codein{text-transform:uppercase;letter-spacing:.24em;font:700 22px Cinzel,serif;text-align:center}
+.note a,.foot2 a{color:var(--bord)}
+.offline{position:sticky;top:0;z-index:5;margin:0 0 12px}
+.foot2{max-width:560px;margin:0 auto;padding:4px 16px 28px;text-align:center;font-size:14px;line-height:1.45;color:var(--soft)}
+.foot2 p{margin:0 0 6px}
+.top .beta{display:inline-block;font:700 10px/1 Cinzel,serif;font-style:normal;letter-spacing:.14em;text-transform:uppercase;color:var(--bord);background:var(--yel);border-radius:999px;padding:3px 7px 2px;margin-left:6px;vertical-align:2px}
+.manlist{list-style:none;margin:8px 0 0;padding:0}
+.manlist li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.manlist li:first-child{border-top:0}
+</style>
+</head>
+<body>
+<header class="top"><h1>Bucchianico <span>in Tabula <em class="beta">beta</em></span></h1><p id="sub">Il tavolo</p><button class="rbopen" data-act="rbopen" aria-label="Apri il regolamento"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M8 7h8M8 10.5h6"/></svg>Regole</button></header>
+<main id="app"><noscript><p>Per giocare serve JavaScript attivo.</p></noscript></main>
+<footer class="foot2"><p><a href="privacy.html">Informativa privacy</a> · <a href="licenze.txt">Licenze</a></p><p>Bucchianico in Tabula è una copia personale, non in vendita, ispirata a Lupus in Tabula® di Domenico Di Giorgio (daVinci Editrice).</p></footer>
+<dialog class="rb" id="rb" aria-label="Regolamento"><div class="rbbar"><b>Regolamento</b><button data-act="rbclose">Torna al tavolo</button></div><nav class="rbnav" aria-label="Sezioni del regolamento"><button data-act="rbgo" data-t="rb-contenuto">Contenuto</button><button data-act="rbgo" data-t="rb-scopo">Scopo del gioco</button><button data-act="rbgo" data-t="rb-fazioni">Fazioni e vittoria</button><button data-act="rbgo" data-t="rb-preparazione">Preparazione</button><button data-act="rbgo" data-t="rb-notte">La notte</button><button data-act="rbgo" data-t="rb-giorno">Il giorno</button><button data-act="rbgo" data-t="rb-fantasmi">I Fantasmi</button><button data-act="rbgo" data-t="rb-consigli">Consigli pratici</button><button data-act="rbgo" data-t="rb-personaggi">I personaggi</button><button data-act="rbgo" data-t="rb-carte">Quali carte usare</button></nav><div class="rbbody"><section id="rb-contenuto" class="r-band"><h2>Contenuto</h2><div class="r-item"><img class="r-thumb r-sm" src="retro.webp" alt="Retro delle carte Personaggio" width="70" height="98" loading="lazy"><p><strong>24 carte Personaggio</strong> con il retro color pergamena: 3 Chietini, 3 Contadini, 2 Contadine, 2 Sbandieratori, 13 personaggi unici e il Jolly.</p></div><div class="r-item"><img class="r-thumb r-sm" src="retro-fantasma.webp" alt="Retro delle carte Fantasma" width="70" height="98" loading="lazy"><p><strong>10 carte Fantasma</strong> con il retro bordeaux: il Fantasma con la Spada, il Fantasma con lo Scudo e 8 Fantasmi semplici.</p></div><div class="r-item"><img class="r-thumb r-sm" src="narratore.webp" alt="Carta del narratore" width="70" height="98" loading="lazy"><p><strong>2 carte del narratore</strong>, scritte sui due lati: l’ordine delle notti, il giorno e quali carte usare.</p></div></section><section id="rb-scopo" class="r-band"><h2>Scopo del gioco</h2><p>In paese si fronteggiano due fazioni. I <strong>Bucchianichesi</strong> devono scoprire e mandare al rogo tutti i Chietini; i <strong>Chietini</strong> devono eliminare i Bucchianichesi finché non sono tanti quanti loro. Qualche personaggio, però, gioca solo per sé.</p></section><section id="rb-fazioni" class="r-band"><h2>Fazioni e vittoria</h2><p>Su ogni carta il badge in alto a sinistra indica la fazione del personaggio; la <strong>luna</strong> o il <strong>sole</strong> a destra del nome dicono se agisce di notte o di giorno.</p><ul class="r-fac-list"><li class="r-fx"><img class="r-badge" src="badge_buoni.webp" alt="" width="44" height="44" loading="lazy"><span><strong>Bucchianichesi</strong> · il Villaggio. Vincono quando tutti i Chietini sono stati eliminati.</span></li><li class="r-fx"><img class="r-badge" src="badge_cattivi.webp" alt="" width="44" height="44" loading="lazy"><span><strong>Chietini</strong> · con il Posseduto, loro alleato segreto. Vincono quando i Chietini vivi sono almeno quanti i giocatori del Villaggio vivi: il Posseduto conta con loro, l’Ubriaco e la Pantafica non contano come Villaggio.</span></li><li class="r-fx"><img class="r-badge" src="badge_indefinito.webp" alt="" width="44" height="44" loading="lazy"><span><strong>Cambiano fazione</strong> · il Contadino Maledetto e l’Incappucciato. Partono con il Villaggio ma possono diventare Chietini: vincono con la fazione a cui appartengono a fine partita.</span></li><li class="r-fx"><img class="r-badge" src="badge_solitari.webp" alt="" width="44" height="44" loading="lazy"><span><strong>Solitario</strong> · l’Ubriaco. Vince da solo, e subito, se finisce al rogo.</span></li><li class="r-fx"><img class="r-badge" src="badge_pantafica.webp" alt="" width="44" height="44" loading="lazy"><span><strong>La Pantafica</strong> · gioca da sola. Finché è viva nessuna fazione vince e si continua a giocare; se resta l’unica in vita, vince lei. Se muore, valgono le regole normali.</span></li></ul><p>Dopo ogni morte il narratore verifica se la partita è finita. Si vince in squadra: festeggia anche chi è già un Fantasma.</p></section><section id="rb-preparazione" class="r-band"><h2>Preparazione</h2><ol class="r-num"><li>Scegliete un <strong>narratore</strong>: non gioca, conosce tutti i personaggi e guida la partita.</li><li>Il narratore prepara il mazzo dei Personaggi in base al numero di giocatori, seguendo la tabella <em>Quali carte usare</em>, e tiene a parte le carte Fantasma, con la Spada in cima e lo Scudo subito sotto.</li><li>Mescola e dà una carta coperta a ogni giocatore, guardandola prima e annotando chi è chi.</li><li>Ognuno guarda in segreto la sua carta e la tiene coperta per tutta la partita: mostrarla è vietato, tranne quando lo chiede un potere.</li></ol><p>La partita alterna notti e giorni, e comincia con la notte.</p></section><section id="rb-notte" class="r-band"><h2>La notte</h2><p>Il narratore dice <em>«È notte, chiudete gli occhi»</em>, poi chiama i personaggi uno alla volta, in quest’ordine: chi viene chiamato apre gli occhi, indica la sua scelta con un gesto e li richiude. Il narratore chiama anche i personaggi morti o non in gioco, con una breve pausa, così nessuno capisce chi c’è ancora.</p><ol class="r-num"><li><em>Solo la prima notte:</em> gli <strong>Sbandieratori</strong> si riconoscono.</li><li>Il <strong>Sargentiere</strong> indica chi proteggere.</li><li>La <strong>Damigella</strong> indica da chi andare, oppure resta a casa.</li><li>I <strong>Chietini</strong> scelgono la vittima, già dalla prima notte, in cui si riconoscono. In seguito aprono gli occhi con loro anche il Contadino Maledetto e l’Incappucciato, se sono diventati Chietini.</li><li>L’<strong>Armigero</strong> può usare il suo unico colpo.</li><li><strong>Sant’Urbano</strong> indica un giocatore: il narratore annuisce se è un Chietino.</li><li><em>Dalla seconda notte:</em> <strong>San Camillo</strong> indica un morto e il narratore annuisce se era un Chietino.</li><li>La <strong>Pantafica</strong> sceglie chi avrà gli incubi.</li><li><em>Solo la seconda notte:</em> l’<strong>Incappucciato</strong> indica chi vuole diventare.</li><li><em>Dalla seconda notte:</em> i <strong>Fantasmi</strong> si svegliano e si accordano a gesti; Spada e Scudo finiscono, coperti, davanti a un vivo.</li></ol></section><section id="rb-giorno" class="r-band"><h2>Il giorno</h2><h3>L’alba</h3><p>Il narratore dice <em>«È giorno, aprite gli occhi»</em> e annuncia:</p><ul class="r-dia"><li>chi è morto nella notte, senza dire chi era: da ora è un Fantasma;</li><li>chi ha avuto gli incubi: per tutto il giorno non può parlare né votare;</li><li>se è morta la Pettelona: scopre la sua carta e sceglie chi deve scoprire la propria.</li></ul><h3>La discussione</h3><p>I giocatori discutono per qualche minuto (ne bastano 3–5) per capire chi siano i Chietini. Mentire è permesso, mostrare la propria carta no. Durante la discussione il <strong>Prete</strong> e il <strong>Banderese</strong> possono scoprirsi e usare il loro potere.</p><h3>Come si vota</h3><p>Si vota uno alla volta, ad alta voce, e il voto dato non si cambia. Comincia il primo giocatore alla sinistra dell’ultimo giocatore morto e si prosegue verso sinistra, saltando chi non può votare. Se sono morti più giocatori insieme, o non è ancora morto nessuno, il narratore sceglie da chi cominciare.</p><h3>Gli indiziati</h3><p>Tutti, vivi e Fantasmi, nominano un giocatore vivo: i due più votati sono gli <strong>indiziati</strong>. Se più giocatori sono pari per un posto, i vivi rivotano solo tra loro; se la parità resta, decide la sorte.</p><h3>La difesa</h3><p>Ogni indiziato fa un breve discorso per convincere gli altri della sua innocenza.</p><h3>Il rogo</h3><p>Ora votano solo i vivi che non sono indiziati, ognuno per uno dei due. Chi prende più voti va al <strong>rogo</strong>: diventa un Fantasma e non rivela il suo personaggio. Se va al rogo l’Ubriaco, vince lui e la partita finisce.</p><aside class="r-box"><p class="r-box-t"><strong>In caso di pareggio</strong></p><p>Se i due indiziati hanno gli stessi voti, si girano le carte Fantasma messe davanti a loro: chi ha la <strong>Spada</strong> va al rogo; chi ha lo <strong>Scudo</strong> si salva e al rogo va l’altro. Se nessuno dei due ha la Spada o lo Scudo, o se li ha entrambi la stessa persona, quel giorno nessuno va al rogo.</p></aside></section><section id="rb-fantasmi" class="r-band"><h2>I Fantasmi</h2><p>A Bucchianico nessuno lascia davvero la festa: chi muore, di notte o al rogo, resta al tavolo come Fantasma. Il suo personaggio rimane coperto e il narratore gli dà la prima carta del mazzetto dei Fantasmi:</p><ul class="r-dia"><li>al primo morto tocca la <strong>Spada</strong>, al secondo lo <strong>Scudo</strong>;</li><li>dal terzo in poi, un Fantasma semplice.</li></ul><div class="r-pair"><img class="r-thumb" src="fantasma-spada.webp" alt="Il Fantasma con la Spada" width="105" height="147" loading="lazy"><img class="r-thumb" src="fantasma-scudo.webp" alt="Il Fantasma con lo Scudo" width="105" height="147" loading="lazy"></div><p>Quando muoiono in due insieme, l’ordine lo sceglie il narratore.</p><aside class="r-box"><p class="r-box-t"><strong>Che cosa fa un Fantasma</strong></p><ul class="r-dia"><li><strong>di giorno</strong> tace e tiene segreto il suo personaggio (si scopre solo la Pettelona, per il suo potere);</li><li><strong>al voto</strong> aiuta a scegliere gli indiziati, ma il rogo lo decidono i vivi;</li><li><strong>di notte</strong> dorme senza poteri e si sveglia solo quando il narratore chiama i Fantasmi;</li><li><strong>a fine partita</strong> vince o perde con la sua fazione.</li></ul></aside><h3>La Spada e lo Scudo</h3><p>Servono solo a sciogliere un pareggio al rogo: la Spada condanna, lo Scudo salva. Dalla seconda notte, quando il narratore chiama i Fantasmi, i morti si accordano a gesti e chi tiene una delle due carte la posa coperta davanti a un vivo; possono finire anche davanti alla stessa persona. Finito il giorno, ognuna torna al suo Fantasma.</p></section><section id="rb-consigli" class="r-band"><h2>Consigli pratici</h2><ul class="r-dia"><li><strong>La prima partita.</strong> Per imparare, giocate solo con Chietini, Sant’Urbano, Sargentiere e Contadini; poi aggiungete gli altri personaggi un po’ alla volta.</li><li><strong>Niente indizi.</strong> Di notte il narratore tiene lo sguardo sui suoi appunti e usa frasi neutre, senza «lui» o «lei».</li><li><strong>Tenere il conto.</strong> Il narratore ripete ad alta voce ogni voto e segna il conteggio, magari su un foglietto.</li><li><strong>Il Jolly.</strong> Prima di distribuire le carte decidete quale personaggio rappresenta, per esempio una copia in più di una carta o una carta persa: chi lo riceve gioca come quel personaggio.</li></ul></section><section id="rb-personaggi" class="r-band"><h2>I personaggi</h2><div class="r-roles"><article class="r-role"><img class="r-thumb" src="chietino-coltello.webp" alt="Carta: Il Chietino" width="105" height="147" loading="lazy"><div><h3>Il Chietino <span class="r-count">×3</span></h3><p class="r-fac"><img class="r-mini" src="badge_cattivi.webp" alt="" width="22" height="22" loading="lazy">Chietini</p><p>Ogni notte, anche la prima, apre gli occhi con gli altri Chietini e insieme scelgono chi eliminare. La prima notte, in più, si riconoscono.</p></div></article><article class="r-role"><img class="r-thumb" src="contadino-fisarmonica.webp" alt="Carta: Il Contadino · La Contadina" width="105" height="147" loading="lazy"><div><h3>Il Contadino · La Contadina <span class="r-count">×3 · ×2</span></h3><p class="r-fac"><img class="r-mini" src="badge_buoni.webp" alt="" width="22" height="22" loading="lazy">Villaggio</p><p>Nessun potere: discutono, sospettano e votano. Sono la forza del paese.</p></div></article><article class="r-role"><img class="r-thumb" src="sbandieratore.webp" alt="Carta: Lo Sbandieratore" width="105" height="147" loading="lazy"><div><h3>Lo Sbandieratore <span class="r-count">×2</span></h3><p class="r-fac"><img class="r-mini" src="badge_buoni.webp" alt="" width="22" height="22" loading="lazy">Villaggio</p><p>La prima notte i due Sbandieratori aprono gli occhi e si riconoscono: sanno di potersi fidare l’uno dell’altro. Si mettono sempre in coppia.</p></div></article><article class="r-role"><img class="r-thumb" src="santurbano.webp" alt="Carta: Sant’Urbano I" width="105" height="147" loading="lazy"><div><h3>Sant’Urbano I</h3><p class="r-fac"><img class="r-mini" src="badge_buoni.webp" alt="" width="22" height="22" loading="lazy">Villaggio</p><p>Ogni notte indica un giocatore vivo e il narratore gli dice se è un Chietino. Il Posseduto e il Contadino Maledetto non ancora trasformato risultano innocenti.</p></div></article><article class="r-role"><img class="r-thumb" src="sargentiere.webp" alt="Carta: Il Sargentiere" width="105" height="147" loading="lazy"><div><h3>Il Sargentiere</h3><p class="r-fac"><img class="r-mini" src="badge_buoni.webp" alt="" width="22" height="22" loading="lazy">Villaggio</p><p>Ogni notte protegge un giocatore: se i Chietini lo attaccano, non muore. Non può proteggere sé stesso né la stessa persona per due notti di fila. Non ferma l’Armigero né la Pantafica.</p></div></article><article class="r-role"><img class="r-thumb" src="sancamillo.webp" alt="Carta: San Camillo" width="105" height="147" loading="lazy"><div><h3>San Camillo</h3><p class="r-fac"><img class="r-mini" src="badge_buoni.webp" alt="" width="22" height="22" loading="lazy">Villaggio</p><p>Ogni notte, dalla seconda, indica un morto a sua scelta (al rogo o di notte) e il narratore gli dice se, quando è morto, era un Chietino.</p></div></article><article class="r-role"><img class="r-thumb" src="prete.webp" alt="Carta: Il Prete" width="105" height="147" loading="lazy"><div><h3>Il Prete</h3><p class="r-fac"><img class="r-mini" src="badge_buoni.webp" alt="" width="22" height="22" loading="lazy">Villaggio</p><p>Una volta per partita, di giorno, scopre la carta e versa l’acqua santa su un giocatore: se è un Chietino muore il Chietino, altrimenti muore il Prete. Poi il giorno continua.</p></div></article><article class="r-role"><img class="r-thumb" src="banderese.webp" alt="Carta: Il Banderese" width="105" height="147" loading="lazy"><div><h3>Il Banderese</h3><p class="r-fac"><img class="r-mini" src="badge_buoni.webp" alt="" width="22" height="22" loading="lazy">Villaggio</p><p>Di giorno può scoprire la carta: da quel momento il suo voto vale 2, sia per gli indiziati sia al rogo.</p></div></article><article class="r-role"><img class="r-thumb" src="damigella.webp" alt="Carta: La Damigella" width="105" height="147" loading="lazy"><div><h3>La Damigella</h3><p class="r-fac"><img class="r-mini" src="badge_buoni.webp" alt="" width="22" height="22" loading="lazy">Villaggio</p><p>Ogni notte può andare a casa di un giocatore. Se i Chietini attaccano lei mentre è fuori, non muore nessuno. Se attaccano chi la ospita, muoiono entrambi; si salvano entrambi se l’ospite è protetto dal Sargentiere o è il Contadino Maledetto. Se va da un Chietino, muore lei, anche se protetta.</p></div></article><article class="r-role"><img class="r-thumb" src="armigero.webp" alt="Carta: L’Armigero" width="105" height="147" loading="lazy"><div><h3>L’Armigero</h3><p class="r-fac"><img class="r-mini" src="badge_buoni.webp" alt="" width="22" height="22" loading="lazy">Villaggio</p><p>Ha un solo colpo in tutta la partita: in una notte a sua scelta elimina un giocatore.</p></div></article><article class="r-role"><img class="r-thumb" src="pettelona.webp" alt="Carta: La Pettelona" width="105" height="147" loading="lazy"><div><h3>La Pettelona</h3><p class="r-fac"><img class="r-mini" src="badge_buoni.webp" alt="" width="22" height="22" loading="lazy">Villaggio</p><p>Quando muore, in qualunque modo, scopre la sua carta e sceglie un giocatore vivo, che deve scoprire la propria davanti a tutti.</p></div></article><article class="r-role"><img class="r-thumb" src="maledetto.webp" alt="Carta: Il Contadino Maledetto" width="105" height="147" loading="lazy"><div><h3>Il Contadino Maledetto</h3><p class="r-fac"><img class="r-mini" src="badge_indefinito.webp" alt="" width="22" height="22" loading="lazy">Cambia fazione</p><p>Parte come un Contadino. Se i Chietini lo attaccano e non è protetto, non muore: diventa Chietino a tutti gli effetti e dalla notte dopo apre gli occhi con loro.</p></div></article><article class="r-role"><img class="r-thumb" src="posseduto.webp" alt="Carta: Il Posseduto" width="105" height="147" loading="lazy"><div><h3>Il Posseduto</h3><p class="r-fac"><img class="r-mini" src="badge_cattivi.webp" alt="" width="22" height="22" loading="lazy">Chietini</p><p>Vince se vincono i Chietini, ma non sa chi sono e loro non sanno chi è lui. Sant’Urbano lo vede innocente.</p></div></article><article class="r-role"><img class="r-thumb" src="incappucciato.webp" alt="Carta: L’Incappucciato" width="105" height="147" loading="lazy"><div><h3>L’Incappucciato</h3><p class="r-fac"><img class="r-mini" src="badge_indefinito.webp" alt="" width="22" height="22" loading="lazy">Cambia fazione</p><p>Alla fine della seconda notte indica un giocatore vivo: se è un Chietino diventa Chietino, se è Sant’Urbano diventa un secondo Sant’Urbano, altrimenti resta un Contadino. Se cambia, da allora apre gli occhi con chi ha copiato.</p></div></article><article class="r-role"><img class="r-thumb" src="ubriaco.webp" alt="Carta: L’Ubriaco" width="105" height="147" loading="lazy"><div><h3>L’Ubriaco</h3><p class="r-fac"><img class="r-mini" src="badge_solitari.webp" alt="" width="22" height="22" loading="lazy">Solitario</p><p>Gioca per sé: vince, da solo e subito, se va al rogo. Se muore in un altro modo, ha perso.</p></div></article><article class="r-role"><img class="r-thumb" src="pantafica.webp" alt="Carta: La Pantafica" width="105" height="147" loading="lazy"><div><h3>La Pantafica</h3><p class="r-fac"><img class="r-mini" src="badge_pantafica.webp" alt="" width="22" height="22" loading="lazy">Gioca da sola</p><p>Gioca per sé. Ogni notte sceglie chi avrà gli incubi: il giorno dopo quel giocatore non può parlare né votare. Se sceglie la stessa persona due notti di fila, quella persona muore. Non può scegliere sé stessa.</p></div></article></div></section><section id="rb-carte" class="r-band"><h2>Quali carte usare</h2><ol class="r-num"><li><strong>Sempre:</strong> Sant’Urbano I e il Sargentiere.</li><li><strong>Dalla tabella:</strong> quanti Chietini, Ambigui e Poteri usare, e se c’è il Solitario, per il vostro numero di giocatori; quali, lo sceglie il narratore.</li><li><strong>Il resto:</strong> Contadini e Contadine, fino ad avere una carta per giocatore. La coppia di Sbandieratori può prendere il posto di due di loro, e serve quando non bastano.</li></ol><div class="r-scroll"><table class="r-bands"><thead><tr><th>Giocatori</th><th>Chietini</th><th>Ambigui</th><th>Poteri del Villaggio</th><th>Solitario</th></tr></thead><tbody><tr><th scope="row">8 – 9</th><td>2</td><td>–</td><td>2</td><td>–</td></tr><tr><th scope="row">10 – 11</th><td>2</td><td>–</td><td>3</td><td>–</td></tr><tr><th scope="row">12 – 13</th><td>2</td><td>1</td><td>4</td><td>1</td></tr><tr><th scope="row">14 – 16</th><td>3</td><td>1</td><td>5</td><td>1</td></tr><tr><th scope="row">17 – 19</th><td>3</td><td>2</td><td>5</td><td>1</td></tr><tr><th scope="row">20 – 21</th><td>3</td><td>3</td><td>6</td><td>1</td></tr><tr><th scope="row">22 – 24</th><td colspan="4" class="r-merged">come 20 – 21 + carte a scelta</td></tr></tbody></table></div><p><em>Esempio con 12 giocatori:</em> Sant’Urbano I, Sargentiere, 2 Chietini, il Posseduto, l’Ubriaco, San Camillo, Damigella, Banderese, Prete e 2 Contadini.</p><ul class="r-dia"><li><strong>Ambigui:</strong> Posseduto, Contadino Maledetto, Incappucciato.</li><li><strong>Poteri del Villaggio:</strong> San Camillo, Damigella, Pettelona, Banderese, Prete, Armigero.</li><li><strong>Solitario:</strong> Ubriaco, Pantafica.</li><li><strong>Carte a scelta:</strong> il Contadino rimasto, l’altro Solitario, il Jolly.</li></ul><aside class="r-box"><p class="r-box-t"><strong>Regole da rispettare</strong></p><ul class="r-dia"><li><strong>Prete e Armigero:</strong> sotto i 16 giocatori, mai tutti e due.</li><li><strong>Sbandieratori:</strong> in coppia, o nessuno dei due.</li></ul></aside></section></div></dialog>
+<script type="module" src="app.js?v=09f424417e"></script>
+</body>
+</html>
